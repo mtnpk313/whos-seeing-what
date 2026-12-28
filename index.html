@@ -755,6 +755,86 @@ h3 {
 .reaction-btn.active .reaction-count {
   color: var(--gold);
 }
+
+/* Dynamic Empty State: Now Playing */
+.empty-header {
+  text-align: center;
+  padding: 12px 8px 20px;
+}
+.empty-header h2 {
+  justify-content: center;
+  margin: 0 0 6px;
+}
+.empty-header h2::after { display: none; }
+.empty-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.np-card {
+  display: flex;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.np-poster {
+  width: 78px;
+  height: 117px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--surface-stub);
+  flex: none;
+  border: 1px solid var(--border);
+}
+.np-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.np-title {
+  margin: 0 0 4px;
+  font-family: 'Bebas Neue', Impact, sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+.np-meta {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+}
+.np-overview {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+  margin: 0 0 10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.np-actions {
+  margin-top: auto;
+}
+.np-actions .go {
+  min-height: 36px;
+  font-size: 16px;
+}
+.np-actions .web {
+  margin-top: 6px;
+  font-size: 11px;
+}
 </style>
 </head>
 <body>
@@ -904,6 +984,7 @@ var isSyncingNow = false;
 var isPastExpanded = false;
 var allRawEvents = [];
 var letterboxdMap = {};
+var nowPlayingMovies = [];
 var pioneerChampion = null;
 var pioneerCount = 0;
 var topTagAlong = null;
@@ -1263,10 +1344,7 @@ function renderFeed(targetContainer, shows, isPast) {
   targetContainer.innerHTML = "";
   if (!shows || !shows.length) {
     if (!isPast) {
-      var p = document.createElement("p");
-      p.className = "empty";
-      p.textContent = "No upcoming bookings. When someone forwards an Alamo confirmation, it appears here.";
-      targetContainer.appendChild(p);
+      renderEmptyState(targetContainer);
     }
     return;
   }
@@ -1282,6 +1360,76 @@ function renderFeed(targetContainer, shows, isPast) {
     }
     var card = createTicketCard(s, isPast);
     if (card) targetContainer.appendChild(card);
+  });
+}
+
+function getBookingLinks_(theaterUrl) {
+  var ua = navigator.userAgent || "";
+  var isIOS = /iphone|ipad|ipod/i.test(ua);
+  var isAndroid = /android/i.test(ua);
+  if (isAndroid) {
+    return { href: "market://details?id=" + ANDROID_PKG, target: "", rel: "" };
+  }
+  if (isIOS) {
+    return { href: IOS_APP_STORE, target: "_blank", rel: "noopener noreferrer" };
+  }
+  return { href: theaterUrl, target: "_blank", rel: "noopener noreferrer" };
+}
+
+function renderEmptyState(container) {
+  var header = document.createElement("div");
+  header.className = "empty-header";
+  header.innerHTML =
+    '<h2>Quiet Week at the Drafthouse</h2>' +
+    '<p>Nothing booked yet — kick things off and grab seats for one of these:</p>';
+  container.appendChild(header);
+
+  if (!nowPlayingMovies.length) {
+    var p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = "No upcoming bookings. When someone forwards an Alamo confirmation, it appears here.";
+    container.appendChild(p);
+    return;
+  }
+
+  var austinUrl = "https://drafthouse.com/austin";
+  var booking = getBookingLinks_(austinUrl);
+
+  nowPlayingMovies.forEach(function(m) {
+    var card = document.createElement("article");
+    card.className = "np-card";
+
+    var posterHtml = m.posterUrl
+      ? '<img class="np-poster" src="' + m.posterUrl + '" alt="' + (m.title || "").replace(/"/g, "&quot;") + '">'
+      : '<div class="np-poster"></div>';
+
+    var metaParts = [];
+    if (m.rating) metaParts.push("★ " + m.rating + " TMDB");
+    if (m.releaseDate) metaParts.push(m.releaseDate.slice(0, 4));
+    metaParts.push("In Theaters");
+
+    card.innerHTML =
+      posterHtml +
+      '<div class="np-body">' +
+        '<h3 class="np-title"></h3>' +
+        '<div class="np-meta"></div>' +
+        '<p class="np-overview"></p>' +
+        '<div class="np-actions">' +
+          '<a class="go">Book Now</a>' +
+          '<a class="web" href="' + austinUrl + '" target="_blank" rel="noopener noreferrer">Or book on drafthouse.com</a>' +
+        '</div>' +
+      '</div>';
+
+    card.querySelector(".np-title").textContent = m.title || "Now Playing";
+    card.querySelector(".np-meta").textContent = metaParts.join(" · ");
+    card.querySelector(".np-overview").textContent = m.overview || "";
+
+    var goLink = card.querySelector(".go");
+    goLink.href = booking.href;
+    if (booking.target) goLink.setAttribute("target", booking.target);
+    if (booking.rel) goLink.setAttribute("rel", booking.rel);
+
+    container.appendChild(card);
   });
 }
 
@@ -1347,6 +1495,7 @@ function load() {
       var past = Array.isArray(data) ? [] : (data.past || []);
       lastSyncIso = data.lastSynced || null;
       letterboxdMap = data.letterboxdMap || {};
+      nowPlayingMovies = data.nowPlaying || [];
 
       allRawEvents = upcoming.concat(past);
       pioneerChampion = data.pioneerChampion || null;
