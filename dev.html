@@ -989,6 +989,7 @@ var isSyncingNow = false;
 var isPastExpanded = false;
 var allRawEvents = [];
 var letterboxdMap = {};
+var nowPlayingMovies = [];
 var pioneerChampion = null;
 var pioneerCount = 0;
 var topTagAlong = null;
@@ -1347,13 +1348,79 @@ function renderFeed(targetContainer, shows, isPast) {
   targetContainer.innerHTML = "";
   if (!shows || !shows.length) {
     if (!isPast) {
-      var p = document.createElement("p");
-      p.className = "empty";
-      p.textContent = "No upcoming bookings. When someone forwards an Alamo confirmation, it appears here.";
-      targetContainer.appendChild(p);
+      renderEmptyState(targetContainer);
     }
     return;
   }
+  function getBookingLinks_(theaterUrl) {
+  var ua = navigator.userAgent || "";
+  var isIOS = /iphone|ipad|ipod/i.test(ua);
+  var isAndroid = /android/i.test(ua);
+  if (isAndroid) {
+    return { href: "market://details?id=" + ANDROID_PKG, target: "", rel: "" };
+  }
+  if (isIOS) {
+    return { href: IOS_APP_STORE, target: "_blank", rel: "noopener noreferrer" };
+  }
+  return { href: theaterUrl, target: "_blank", rel: "noopener noreferrer" };
+}
+
+function renderEmptyState(container) {
+  var header = document.createElement("div");
+  header.className = "empty-header";
+  header.innerHTML =
+    '<h2>Quiet Week at the Drafthouse</h2>' +
+    '<p>Nothing booked yet — kick things off and grab seats for one of these:</p>';
+  container.appendChild(header);
+
+  if (!nowPlayingMovies.length) {
+    var p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = "No upcoming bookings. When someone forwards an Alamo confirmation, it appears here.";
+    container.appendChild(p);
+    return;
+  }
+
+  var austinUrl = "https://drafthouse.com/austin";
+  var booking = getBookingLinks_(austinUrl);
+
+  nowPlayingMovies.forEach(function(m) {
+    var card = document.createElement("article");
+    card.className = "np-card";
+
+    var posterHtml = m.posterUrl
+      ? '<img class="np-poster" src="' + m.posterUrl + '" alt="' + (m.title || "").replace(/"/g, "&quot;") + '">'
+      : '<div class="np-poster"></div>';
+
+    var metaParts = [];
+    if (m.rating) metaParts.push("★ " + m.rating + " TMDB");
+    if (m.releaseDate) metaParts.push(m.releaseDate.slice(0, 4));
+    metaParts.push("In Theaters");
+
+    card.innerHTML =
+      posterHtml +
+      '<div class="np-body">' +
+        '<h3 class="np-title"></h3>' +
+        '<div class="np-meta"></div>' +
+        '<p class="np-overview"></p>' +
+        '<div class="np-actions">' +
+          '<a class="go">Book Now</a>' +
+          '<a class="web" href="' + austinUrl + '" target="_blank" rel="noopener noreferrer">Or book on drafthouse.com</a>' +
+        '</div>' +
+      '</div>';
+
+    card.querySelector(".np-title").textContent = m.title || "Now Playing";
+    card.querySelector(".np-meta").textContent = metaParts.join(" · ");
+    card.querySelector(".np-overview").textContent = m.overview || "";
+
+    var goLink = card.querySelector(".go");
+    goLink.href = booking.href;
+    if (booking.target) goLink.setAttribute("target", booking.target);
+    if (booking.rel) goLink.setAttribute("rel", booking.rel);
+
+    container.appendChild(card);
+  });
+}
 
   var day = "";
   shows.forEach(function (s) {
@@ -1431,6 +1498,7 @@ function load() {
       var past = Array.isArray(data) ? [] : (data.past || []);
       lastSyncIso = data.lastSynced || null;
       letterboxdMap = data.letterboxdMap || {};
+      nowPlayingMovies = data.nowPlaying || [];
 
       allRawEvents = upcoming.concat(past);
       pioneerChampion = data.pioneerChampion || null;
