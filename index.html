@@ -269,6 +269,33 @@ h2::after {
   transform: none;
 }
 
+/* Booking Card Movie Poster */
+.ticket-header {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.ticket-poster {
+  width: 60px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--surface-stub);
+  border: 1px solid var(--border);
+  flex: none;
+}
+
+.ticket-header-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ticket-header-info .where {
+  margin-bottom: 0;
+}
+  
 .main-content {
   flex: 1;
   min-width: 0;
@@ -1218,8 +1245,18 @@ function createTicketCard(s, isPast) {
   var el = document.createElement("article");
   el.className = "ticket" + (isPast ? " is-past" : "");
 
-  var markup = '<div class="main-content"><h3></h3><p class="where"></p>';
+var posterHtml = (!isPast && s.posterUrl)
+    ? '<img class="ticket-poster" src="' + s.posterUrl + '" alt="' + String(s.title || '').replace(/"/g, '&quot;') + '" loading="lazy">'
+    : '';
 
+  var markup = '<div class="main-content">' +
+    '<div class="ticket-header">' +
+      posterHtml +
+      '<div class="ticket-header-info">' +
+        '<h3></h3><p class="where"></p>' +
+      '</div>' +
+    '</div>';
+  
   var shared = findSharedRows(s.seatMap);
   if (shared.length > 0 && !isPast) {
     markup += '<div class="group-hotspot">★ Sitting together in Row ' + shared.join(", ") + '</div>';
