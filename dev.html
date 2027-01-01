@@ -1219,7 +1219,7 @@ function openProfile(personName) {
     var savings = (recentMovies * AVG_TICKET_PRICE) - SEASON_PASS_PRICE;
     if (savings > 0) {
       profSavingsVal.textContent = "$" + savings.toFixed(2) + " saved";
-      profSavingsVal.style.color = "var(--green)";
+      profSavingsVal.style.color = "var(--text)";
       profSavingsSub.textContent = "Past 30 days · vs. ~$" + AVG_TICKET_PRICE.toFixed(2) + "/ticket";
     } else if (recentMovies === 0) {
       profSavingsVal.textContent = "—";
@@ -1227,7 +1227,7 @@ function openProfile(personName) {
       profSavingsSub.textContent = "No movies in the last 30 days";
     } else {
       profSavingsVal.textContent = "$" + Math.abs(savings).toFixed(2) + " to break even";
-      profSavingsVal.style.color = "var(--gold)";
+      profSavingsVal.style.color = "var(--text)";
       profSavingsSub.textContent = "Based on $" + SEASON_PASS_PRICE.toFixed(2) + "/mo Season Pass";
     }
   }
