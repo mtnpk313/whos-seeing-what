@@ -960,6 +960,12 @@ h3 {
         </div>
       </div>
 
+      <div class="stat-box" id="profSavingsBox" style="margin-top: 12px;">
+        <div class="stat-label">Season Pass Savings</div>
+        <div class="stat-val" id="profSavingsVal">—</div>
+        <div class="stat-sub" id="profSavingsSub">Est. using $29.99/mo · $15.00/ticket</div>
+      </div>
+
       <a class="lb-link" id="profLetterboxd" href="#" target="_blank" rel="noopener noreferrer">
         <span class="lb-dots" aria-hidden="true">
           <span class="lb-dot orange"></span>
@@ -978,6 +984,8 @@ h3 {
 var BASE_API_URL = "https://script.google.com/macros/s/AKfycbxnk8cCBlXy9YBeSZHrJkIhSqFPXAiesxNYOhQ18oM2rn1blqyzH82-GKaQJexBr9ub/exec";
 var STORAGE_KEY = "alamo_crew_passcode_dev";
 var EMOJIS = ["❤️", "😮", "💩"];
+var SEASON_PASS_PRICE = 29.99;
+var AVG_TICKET_PRICE = 15.00;
 
 var COLORS = ["#E52329", "#F5B041", "#2A9D8F", "#457B9D", "#9B5DE5", "#00BBF9", "#E76F51"];
 var feed = document.getElementById("feed");
@@ -1170,6 +1178,8 @@ function openProfile(personName) {
   var profMovieCount = document.getElementById("profMovieCount");
   var profTopTheater = document.getElementById("profTopTheater");
   var profTopTheaterCount = document.getElementById("profTopTheaterCount");
+  var profSavingsVal = document.getElementById("profSavingsVal");
+  var profSavingsSub = document.getElementById("profSavingsSub");
   var profLetterboxd = document.getElementById("profLetterboxd");
   var profLetterboxdLabel = document.getElementById("profLetterboxdLabel");
 
@@ -1203,6 +1213,23 @@ function openProfile(personName) {
   if (profTopTheater) profTopTheater.textContent = topTheater;
   if (profTopTheaterCount) {
     profTopTheaterCount.textContent = maxVisits > 0 ? (maxVisits + (maxVisits === 1 ? " visit" : " visits")) : "No screenings";
+  }
+
+  if (profSavingsVal && profSavingsSub) {
+    var savings = (recentMovies * AVG_TICKET_PRICE) - SEASON_PASS_PRICE;
+    if (savings > 0) {
+      profSavingsVal.textContent = "$" + savings.toFixed(2) + " saved";
+      profSavingsVal.style.color = "var(--green)";
+      profSavingsSub.textContent = "Past 30 days · vs. ~$" + AVG_TICKET_PRICE.toFixed(2) + "/ticket";
+    } else if (recentMovies === 0) {
+      profSavingsVal.textContent = "—";
+      profSavingsVal.style.color = "var(--muted)";
+      profSavingsSub.textContent = "No movies in the last 30 days";
+    } else {
+      profSavingsVal.textContent = "$" + Math.abs(savings).toFixed(2) + " to break even";
+      profSavingsVal.style.color = "var(--gold)";
+      profSavingsSub.textContent = "Based on $" + SEASON_PASS_PRICE.toFixed(2) + "/mo Season Pass";
+    }
   }
 
   if (profLetterboxd) {
@@ -1251,7 +1278,7 @@ function createTicketCard(s, isPast) {
   var el = document.createElement("article");
   el.className = "ticket" + (isPast ? " is-past" : "");
 
-var posterHtml = (!isPast && s.posterUrl)
+  var posterHtml = (!isPast && s.posterUrl)
     ? '<img class="ticket-poster" src="' + s.posterUrl + '" alt="' + String(s.title || '').replace(/"/g, '&quot;') + '" loading="lazy">'
     : '';
 
